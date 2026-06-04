@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio Suíço - Quiz Interativo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Work Sans', sans-serif; background: linear-gradient(135deg, #D52B1E 0%, #8A8F98 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .container { width: 100%; max-width: 1000px; background: #F7F7F7; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #D52B1E 0%, #8A8F98 100%); color: #FFFFFF; padding: 40px 30px; text-align: center; }
+        .header h1 { font-size: 48px; font-weight: 900; margin-bottom: 10px; letter-spacing: -1px; }
+        .header p { font-size: 20px; font-weight: 700; opacity: 0.95; }
+        .content { padding: 40px 30px; }
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        /* Tela inicial */
+        .initial-screen { text-align: center; }
+        .initial-screen h2 { color: #D52B1E; font-size: 36px; margin-bottom: 20px; }
+        .initial-screen p { color: #555A60; font-size: 18px; line-height: 1.6; margin-bottom: 30px; max-width: 700px; margin-left: auto; margin-right: auto; }
+        .instructions { background: #FFFFFF; border-top: 6px solid #D52B1E; padding: 25px; margin: 30px 0; text-align: left; border-radius: 8px; }
+        .instructions h3 { color: #D52B1E; font-size: 22px; margin-bottom: 15px; }
+        .instructions ul { list-style: none; color: #2B2B2B; font-size: 16px; line-height: 1.8; }
+        .instructions li { margin-bottom: 12px; padding-left: 30px; position: relative; }
+        .instructions li::before { content: "✓"; position: absolute; left: 0; color: #D52B1E; font-weight: 900; font-size: 18px; }
+        .name-input-group { margin: 30px 0; }
+        .name-input-group label { display: block; color: #2B2B2B; font-size: 18px; font-weight: 800; margin-bottom: 12px; }
+        .name-input-group input { width: 100%; max-width: 400px; padding: 14px 16px; font-size: 18px; border: 3px solid #D52B1E; border-radius: 8px; font-family: 'Work Sans', sans-serif; font-weight: 700; }
+        .name-input-group input:focus { outline: none; box-shadow: 0 0 0 4px rgba(213,43,30,0.2); }
+        .btn { padding: 16px 40px; font-size: 18px; font-weight: 900; border: none; border-radius: 8px; cursor: pointer; transition: all 0.3s ease; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-primary { background: #D52B1E; color: #FFFFFF; }
+        .btn-primary:hover { background: #B82416; transform: translateY(-2px); box-shadow: 0 10px 25px rgba(213,43,30,0.3); }
+        .btn-primary:disabled { background: #CCCCCC; cursor: not-allowed; transform: none; }
+        
+        /* Tela do quiz */
+        .quiz-screen { }
+        .progress-bar { width: 100%; height: 12px; background: #D9DDE1; border-radius: 6px; margin-bottom: 30px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #D52B1E; transition: width 0.3s ease; }
+        .question-counter { color: #8A8F98; font-size: 16px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 15px; }
+        .question-text { color: #2B2B2B; font-size: 28px; font-weight: 900; margin-bottom: 30px; line-height: 1.3; }
+        .timer-display { position: absolute; top: 30px; right: 30px; background: #D52B1E; color: #FFFFFF; width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column; font-weight: 900; }
+        .timer-display .time { font-size: 32px; line-height: 1; }
+        .timer-display .label { font-size: 12px; margin-top: 4px; letter-spacing: 1px; text-transform: uppercase; }
+        .options { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 30px; }
+        .option { background: #FFFFFF; border: 3px solid #D9DDE1; padding: 18px 24px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; font-size: 18px; font-weight: 700; color: #2B2B2B; text-align: left; }
+        .option:hover { border-color: #D52B1E; background: #FFF5F3; }
+        .option.selected { background: #D52B1E; color: #FFFFFF; border-color: #D52B1E; }
+        .option.correct { background: #4CAF50; color: #FFFFFF; border-color: #4CAF50; }
+        .option.incorrect { background: #F44336; color: #FFFFFF; border-color: #F44336; }
+        
+        /* Tela de resultado */
+        .result-screen { text-align: center; }
+        .result-screen h2 { color: #D52B1E; font-size: 42px; margin-bottom: 20px; font-weight: 900; }
+        .result-card { background: #FFFFFF; border-top: 8px solid #D52B1E; padding: 40px; margin: 30px 0; border-radius: 8px; }
+        .result-name { color: #2B2B2B; font-size: 28px; font-weight: 900; margin-bottom: 20px; }
+        .result-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin: 30px 0; }
+        .stat { background: #F7F7F7; padding: 20px; border-radius: 8px; }
+        .stat-value { color: #D52B1E; font-size: 42px; font-weight: 900; }
+        .stat-label { color: #8A8F98; font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-top: 8px; }
+        .classification { background: linear-gradient(135deg, #D52B1E 0%, #8A8F98 100%); color: #FFFFFF; padding: 30px; border-radius: 8px; margin: 30px 0; }
+        .classification-title { font-size: 20px; font-weight: 800; margin-bottom: 10px; letter-spacing: 1px; text-transform: uppercase; }
+        .classification-badge { font-size: 36px; font-weight: 900; margin-top: 10px; }
+        .ranking-section { background: #FFFFFF; border-top: 6px solid #D52B1E; padding: 30px; border-radius: 8px; margin-top: 30px; text-align: left; }
+        .ranking-section h3 { color: #D52B1E; font-size: 24px; margin-bottom: 20px; text-align: center; }
+        .ranking-item { display: grid; grid-template-columns: 60px 1fr 80px; gap: 20px; align-items: center; padding: 15px; border-bottom: 1px solid #D9DDE1; }
+        .ranking-item:last-child { border-bottom: none; }
+        .ranking-position { color: #D52B1E; font-size: 24px; font-weight: 900; text-align: center; }
+        .ranking-name { color: #2B2B2B; font-size: 18px; font-weight: 800; }
+        .ranking-score { color: #8A8F98; font-size: 18px; font-weight: 900; text-align: right; }
+        
+        /* Confetes */
+        .confetti { position: fixed; width: 10px; height: 10px; background: #D52B1E; pointer-events: none; }
+        
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .header h1 { font-size: 32px; }
+            .question-text { font-size: 22px; }
+            .result-stats { grid-template-columns: 1fr; }
+            .timer-display { width: 70px; height: 70px; top: 20px; right: 20px; }
+            .timer-display .time { font-size: 24px; }
+            .content { padding: 25px 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏔️ DESAFIO SUÍÇO 🏔️</h1>
+            <p>Quiz Interativo sobre Localização, Fuso Horário e Clima</p>
+        </div>
+        
+        <div class="content">
+            <!-- Tela Inicial -->
+            <div class="screen active initial-screen" id="initialScreen">
+                <h2>Bem-vindo ao Desafio Suíço!</h2>
+                <p>Teste seus conhecimentos sobre a Suíça e descubra qual é sua classificação alpina. Responda 10 perguntas e vença o prêmio!</p>
+                
+                <div class="instructions">
+                    <h3>Como funciona:</h3>
+                    <ul>
+                        <li>Você terá 10 perguntas sobre localização, fuso horário e clima da Suíça</li>
+                        <li>Cada pergunta tem 4 alternativas e apenas 1 resposta correta</li>
+                        <li>Você tem 15 segundos para responder cada pergunta</li>
+                        <li>Ao final, você verá sua pontuação e classificação</li>
+                        <li>Quanto maior sua pontuação, melhor sua classificação!</li>
+                    </ul>
+                </div>
+                
+                <div class="name-input-group">
+                    <label for="playerName">Digite seu nome:</label>
+                    <input type="text" id="playerName" placeholder="Seu nome aqui..." maxlength="50">
+                </div>
+                
+                <button class="btn btn-primary" onclick="startQuiz()">Começar Quiz</button>
+            </div>
+            
+            <!-- Tela do Quiz -->
+            <div class="screen quiz-screen" id="quizScreen">
+                <div class="timer-display">
+                    <div class="time" id="timerValue">15</div>
+                    <div class="label">seg</div>
+                </div>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                
+                <div class="question-counter" id="questionCounter">Pergunta 1 de 10</div>
+                <div class="question-text" id="questionText"></div>
+                
+                <div class="options" id="optionsContainer"></div>
+            </div>
+            
+            <!-- Tela de Resultado -->
+            <div class="screen result-screen" id="resultScreen">
+                <h2>Quiz Finalizado! 🎉</h2>
+                
+                <div class="result-card">
+                    <div class="result-name" id="resultName"></div>
+                    
+                    <div class="result-stats">
+                        <div class="stat">
+                            <div class="stat-value" id="correctCount">0</div>
+                            <div class="stat-label">Acertos</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="percentageValue">0%</div>
+                            <div class="stat-label">Desempenho</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="scoreValue">0</div>
+                            <div class="stat-label">Pontos</div>
+                        </div>
+                    </div>
+                    
+                    <div class="classification">
+                        <div class="classification-title">Sua Classificação:</div>
+                        <div class="classification-badge" id="classificationBadge"></div>
+                    </div>
+                </div>
+                
+                <div class="ranking-section">
+                    <h3>🏆 Ranking de Participantes</h3>
+                    <div id="rankingList"></div>
+                </div>
+                
+                <button class="btn btn-primary" onclick="resetQuiz()" style="margin-top: 30px;">Jogar Novamente</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dados do quiz
+        const quizData = [
+            {
+                question: "Em qual continente fica a Suíça?",
+                options: ["Ásia", "Europa", "América do Norte", "África"],
+                correct: 1
+            },
+            {
+                question: "Qual é a capital da Suíça?",
+                options: ["Zurique", "Genebra", "Berna", "Basileia"],
+                correct: 2
+            },
+            {
+                question: "Quantos países fazem fronteira com a Suíça?",
+                options: ["3", "4", "5", "6"],
+                correct: 2
+            },
+            {
+                question: "Qual é o fuso horário da Suíça?",
+                options: ["UTC+0", "UTC+1", "UTC+2", "UTC-1"],
+                correct: 1
+            },
+            {
+                question: "A Suíça tem acesso ao mar?",
+                options: ["Sim, no norte", "Sim, no sul", "Não, é um país sem litoral", "Sim, no leste"],
+                correct: 2
+            },
+            {
+                question: "Qual é a principal cadeia de montanhas da Suíça?",
+                options: ["Pirineus", "Alpes", "Apeninos", "Cárpatos"],
+                correct: 1
+            },
+            {
+                question: "Qual é a diferença de horário entre Brasil (São Paulo) e Suíça no inverno?",
+                options: ["4 horas", "5 horas", "6 horas", "7 horas"],
+                correct: 2
+            },
+            {
+                question: "Qual é o clima predominante nos Alpes suíços?",
+                options: ["Tropical", "Desértico", "Alpino (frio e nevado)", "Subtropical"],
+                correct: 2
+            },
+            {
+                question: "Em qual estação do ano a Suíça tem mais neve?",
+                options: ["Primavera", "Verão", "Outono", "Inverno"],
+                correct: 3
+            },
+            {
+                question: "Qual é a temperatura média no inverno nos Alpes suíços?",
+                options: ["-5°C a 5°C", "-15°C a -5°C", "-25°C a -15°C", "0°C a 10°C"],
+                correct: 1
+            }
+        ];
+
+        // Estado do jogo
+        let currentQuestion = 0;
+        let score = 0;
+        let playerName = "";
+        let timerInterval = null;
+        let timeLeft = 15;
+        let ranking = JSON.parse(localStorage.getItem('quizRanking')) || [];
+        let selectedAnswer = null;
+
+        // Funções
+        function startQuiz() {
+            const nameInput = document.getElementById('playerName').value.trim();
+            if (!nameInput) {
+                alert('Por favor, digite seu nome para começar!');
+                return;
+            }
+            playerName = nameInput;
+            currentQuestion = 0;
+            score = 0;
+            selectedAnswer = null;
+            showScreen('quizScreen');
+            loadQuestion();
+            startTimer();
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function loadQuestion() {
+            const question = quizData[currentQuestion];
+            document.getElementById('questionCounter').textContent = `Pergunta ${currentQuestion + 1} de ${quizData.length}`;
+            document.getElementById('questionText').textContent = question.question;
+            
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'option';
+                button.textContent = option;
+                button.onclick = () => selectAnswer(index);
+                optionsContainer.appendChild(button);
+            });
+            
+            updateProgressBar();
+            timeLeft = 15;
+            document.getElementById('timerValue').textContent = timeLeft;
+        }
+
+        function selectAnswer(index) {
+            if (selectedAnswer !== null) return;
+            selectedAnswer = index;
+            
+            const question = quizData[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            
+            options.forEach((opt, i) => {
+                if (i === question.correct) {
+                    opt.classList.add('correct');
+                    playSound('correct');
+                } else if (i === index) {
+                    opt.classList.add('incorrect');
+                    playSound('error');
+                }
+                opt.style.pointerEvents = 'none';
+            });
+            
+            if (index === question.correct) {
+                score++;
+            }
+            
+            setTimeout(nextQuestion, 1500);
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            selectedAnswer = null;
+            
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                endQuiz();
+            }
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerValue').textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    if (selectedAnswer === null) {
+                        nextQuestion();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateProgressBar() {
+            const progress = ((currentQuestion) / quizData.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        function endQuiz() {
+            clearInterval(timerInterval);
+            
+            const percentage = Math.round((score / quizData.length) * 100);
+            const classification = getClassification(score);
+            
+            // Adicionar ao ranking
+            const newRanking = {
+                name: playerName,
+                score: score,
+                percentage: percentage,
+                date: new Date().toLocaleString('pt-BR')
+            };
+            ranking.push(newRanking);
+            ranking.sort((a, b) => b.score - a.score);
+            ranking = ranking.slice(0, 10); // Manter top 10
+            localStorage.setItem('quizRanking', JSON.stringify(ranking));
+            
+            // Mostrar resultado
+            document.getElementById('resultName').textContent = `Parabéns, ${playerName}!`;
+            document.getElementById('correctCount').textContent = score;
+            document.getElementById('percentageValue').textContent = percentage + '%';
+            document.getElementById('scoreValue').textContent = score * 10;
+            document.getElementById('classificationBadge').textContent = classification.badge + ' ' + classification.name;
+            
+            // Mostrar ranking
+            const rankingList = document.getElementById('rankingList');
+            rankingList.innerHTML = '';
+            ranking.forEach((player, index) => {
+                const rankingItem = document.createElement('div');
+                rankingItem.className = 'ranking-item';
+                rankingItem.innerHTML = `
+                    <div class="ranking-position">#${index + 1}</div>
+                    <div class="ranking-name">${player.name}</div>
+                    <div class="ranking-score">${player.score}/10</div>
+                `;
+                rankingList.appendChild(rankingItem);
+            });
+            
+            // Confetes se >= 80%
+            if (percentage >= 80) {
+                createConfetti();
+            }
+            
+            showScreen('resultScreen');
+        }
+
+        function getClassification(acertos) {
+            if (acertos <= 3) return { name: 'Turista Curioso', badge: '🏔️' };
+            if (acertos <= 6) return { name: 'Explorador dos Alpes', badge: '🧀' };
+            if (acertos <= 8) return { name: 'Mestre da Suíça', badge: '⌚' };
+            return { name: 'Embaixador Honorário da Suíça', badge: '🏆' };
+        }
+
+        function playSound(type) {
+            // Criar sons simples com Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            if (type === 'correct') {
+                oscillator.frequency.value = 800;
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            } else {
+                oscillator.frequency.value = 300;
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            }
+        }
+
+        function createConfetti() {
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.top = '-10px';
+                confetti.style.backgroundColor = ['#D52B1E', '#FFFFFF', '#8A8F98'][Math.floor(Math.random() * 3)];
+                document.body.appendChild(confetti);
+                
+                const duration = 2 + Math.random() * 1;
+                const xMove = (Math.random() - 0.5) * 200;
+                
+                let top = -10;
+                let left = parseFloat(confetti.style.left);
+                const startTime = Date.now();
+                
+                const animate = () => {
+                    const elapsed = (Date.now() - startTime) / 1000;
+                    const progress = elapsed / duration;
+                    
+                    if (progress < 1) {
+                        top = -10 + progress * 110 * window.innerHeight / 100;
+                        left += xMove * 0.01;
+                        confetti.style.top = top + 'px';
+                        confetti.style.left = left + '%';
+                        requestAnimationFrame(animate);
+                    } else {
+                        confetti.remove();
+                    }
+                };
+                animate();
+            }
+        }
+
+        function resetQuiz() {
+            document.getElementById('playerName').value = '';
+            currentQuestion = 0;
+            score = 0;
+            selectedAnswer = null;
+            showScreen('initialScreen');
+        }
+
+        // Inicializar
+        window.onload = () => {
+            // Carregar ranking ao iniciar
+            ranking = JSON.parse(localStorage.getItem('quizRanking')) || [];
+        };
+    </script>
+</body>
+</html>
